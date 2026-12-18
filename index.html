@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>فريق التحليل الذكي</title>
+<meta name="claude:search" content="لوحة تحكم لفريق وكلاء ذكاء اصطناعي للتداول: شارت شموع بأطر زمنية وتصفح للفترات السابقة، اختبار استراتيجيات (backtest) وتوقعات على بيانات محاكاة. تشبه Paperclip وGirru من ناحية التنظيم."><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--tx:#14171c;--mu:#6b7280;--bd:#e3e6ea;--up:#16a34a;--dn:#dc2626;--ac:#6d4aff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1116;--card:#171b22;--tx:#e8eaee;--mu:#8b93a1;--bd:#262c36;--ac:#9b85ff}}
+:root[data-theme="dark"]{--bg:#0e1116;--card:#171b22;--tx:#e8eaee;--mu:#8b93a1;--bd:#262c36;--ac:#9b85ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;padding:12px}
+h1{font-size:19px;margin:4px 0}h2{font-size:15px;margin:0 0 8px}.sub{color:var(--mu);font-size:12px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:12px;margin:10px 0}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+button,select{font:inherit;background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:9px;padding:6px 10px}
+button.on{background:var(--ac);color:#fff;border-color:var(--ac)}button.run{background:var(--ac);color:#fff;border-color:var(--ac);font-weight:600}
+canvas{width:100%;height:300px;display:block;touch-action:pan-y}input[type=range]{width:100%;accent-color:var(--ac)}
+.agents{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.ag{border:1px solid var(--bd);border-radius:11px;padding:8px}.ag b{display:block}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--mu);margin-left:5px}.dot.w{background:var(--up);animation:p 1s infinite}@keyframes p{50%{opacity:.3}}
+.tw{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:12.5px;white-space:nowrap}th,td{padding:5px 7px;border-bottom:1px solid var(--bd);text-align:center}th{color:var(--mu);font-weight:500}tr.sel{background:color-mix(in srgb,var(--ac) 15%,transparent)}tbody tr{cursor:pointer}
+.up{color:var(--up)}.dn{color:var(--dn)}#log{font:12px/1.6 ui-monospace,monospace;max-height:130px;overflow:auto;color:var(--mu)}
+.warn{font-size:12px;color:var(--mu);border-top:1px solid var(--bd);margin-top:8px;padding-top:8px}
+.op{border:1px solid var(--bd);border-radius:12px;padding:9px;margin:6px 0;cursor:pointer;font-size:13px}.bar{height:6px;background:var(--bd);border-radius:4px;margin:5px 0}.bar i{display:block;height:100%;background:var(--ac);border-radius:4px}.ceo{border:2px solid var(--ac);border-radius:12px;padding:8px;text-align:center;margin-bottom:6px}.op .sub{display:block}
+</style></head><body>
+<h1>📈 فريق التحليل الذكي</h1>
+<div class="sub">بيانات محاكاة (مش سوق حقيقي) · اختبار الاستراتيجيات يتم داخل الصفحة</div>
+<div class="card"><h2>🎯 الفرص الحالية</h2><select id="gr" style="margin-bottom:6px"><option value="all">كل الأسواق</option><option value="fx">فوركس</option><option value="cr">عملات رقمية</option><option value="mt">معادن ونفط</option><option value="ix">مؤشرات</option></select><div id="cons" style="font-size:13px;margin-bottom:6px"></div><div id="op"></div><div class="warn">نسبة النجاح = نسبة الصفقات الرابحة في فترة OOS للاستراتيجية، وليست احتمال نجاح هذه الصفقة. اضغط على فرصة لعرضها على الشارت. ليست نصيحة مالية. النتائج بدون رسوم ولا سبريد.</div></div>
+
+<div class="card">
+<div class="row" id="tfs"></div>
+<div class="row" style="margin-top:6px"><select id="st"></select><span class="sub" id="info"></span></div>
+<canvas id="cv"></canvas>
+<input type="range" id="pos" min="0" value="0">
+<div class="row"><span class="sub">النافذة:</span><span id="ws" class="row"></span><span class="sub" id="rng" style="margin-right:auto"></span></div>
+</div>
+
+<div class="card"><h2>👥 الفريق</h2><div id="ag"></div>
+<div class="row" style="margin-top:10px"><button class="run" id="go">▶ شغّل كل التجارب</button><span class="sub" id="prog"></span></div>
+<div id="log"></div></div>
+
+<div class="card"><h2>🧪 نتائج الاستراتيجيات</h2>
+<div class="sub">اضغط على صف لعرض إشاراته على الشارت. IS = فترة التدريب (70%)، OOS = فترة لم تُستعمل في الاختيار.</div>
+<div class="tw"><table><thead><tr><th>الاستراتيجية</th><th>إطار</th><th>IS%</th><th>OOS%</th><th>Win%</th><th>DD%</th><th>صفقات</th></tr></thead><tbody id="tb"></tbody></table></div>
+<div class="warn">⚠️ ليست نصيحة مالية. التفوق في IS مع ضعف في OOS علامة overfitting، وهذا هو الشائع في استراتيجيات GitHub. التوقع على الشارت (المخروط) إحصائي بسيط وليس تنبؤاً مضموناً.</div></div>
+
+<script>
+const $=id=>document.getElementById(id);
+function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+let R=rng(7);const N=288*30,T0=Date.UTC(2026,0,1);let H=[],p=100,vol=.004;
+function gauss(){return Math.sqrt(-2*Math.log(R()+1e-9))*Math.cos(6.283*R())}
+const SYM=[['EURUSD','fx',1.085,.00018,5],['GBPUSD','fx',1.27,.0002,5],['USDJPY','fx',150,.0002,3],['USDCHF','fx',.88,.00018,5],['AUDUSD','fx',.66,.00022,5],['USDCAD','fx',1.36,.00018,5],['NZDUSD','fx',.61,.00022,5],['EURGBP','fx',.855,.00015,5],['EURJPY','fx',162,.00025,3],['GBPJPY','fx',190,.0003,3],['BTCUSD','cr',65000,.0012,1],['ETHUSD','cr',3400,.0015,2],['SOLUSD','cr',150,.002,2],['XRPUSD','cr',.6,.0018,4],['BNBUSD','cr',580,.0014,2],['XAUUSD','mt',2350,.0006,2],['XAGUSD','mt',28,.001,3],['USOIL','mt',78,.0009,2],['US500','ix',5200,.0005,1],['NAS100','ix',18000,.0007,1],['GER40','ix',18000,.0006,1]].map((a,i)=>({n:a[0],g:a[1],base:a[2],v:a[3],dec:a[4],seed:i*97+13}));
+let DEC=SYM[0].dec;
+function gen(m){R=rng(m.seed);H=[];p=m.base;vol=m.v;for(let i=0;i<N;i++){if(i%1200==0)vol=m.v*(.4+R()*1.6);const dr=Math.sin(i/(2500+m.seed*20)+m.seed)*m.v*.05,r=dr+vol*gauss(),o=p,c=p*Math.exp(r);H.push({t:T0+i*3e5,o,c,h:Math.max(o,c)*(1+R()*vol*.5),l:Math.min(o,c)*(1-R()*vol*.5)});p=c}}
+gen(SYM[0]);
+const TF={'5m':1,'15m':3,'30m':6,'1h':12,'4h':48};
+function agg(k){if(k==1)return H;const o=[];for(let i=0;i+k<=H.length;i+=k){const s=H.slice(i,i+k);o.push({t:s[0].t,o:s[0].o,c:s[k-1].c,h:Math.max(...s.map(x=>x.h)),l:Math.min(...s.map(x=>x.l))})}return o}
+const sma=(a,n)=>a.map((_,i)=>i<n-1?null:a.slice(i-n+1,i+1).reduce((x,y)=>x+y,0)/n);
+function rsi(a,n){const o=[];let g=0,l=0;for(let i=0;i<a.length;i++){if(i==0){o.push(null);continue}const d=a[i]-a[i-1];g=(g*(n-1)+Math.max(d,0))/n;l=(l*(n-1)+Math.max(-d,0))/n;o.push(i<n?null:100-100/(1+g/(l||1e-9)))}return o}
+const S={
+ sma:(c,[f,s])=>{const a=sma(c,f),b=sma(c,s);return c.map((_,i)=>b[i]==null?0:a[i]>b[i]?1:-1)},
+ rsi:(c,[n,lo,hi])=>{const r=rsi(c,n);let s=0;return c.map((_,i)=>{if(r[i]==null)return 0;if(r[i]<lo)s=1;else if(r[i]>hi)s=-1;return s})},
+ brk:(c,[n])=>{let s=0;return c.map((x,i)=>{if(i<n)return 0;const w=c.slice(i-n,i);if(x>Math.max(...w))s=1;else if(x<Math.min(...w))s=-1;return s})}
+};
+const name={sma:p=>`SMA ${p[0]}/${p[1]}`,rsi:p=>`RSI ${p[0]} (${p[1]}/${p[2]})`,brk:p=>`Breakout ${p[0]}`};
+const GRID=[];[5,10,20].forEach(f=>[30,50,100].forEach(s=>GRID.push(['sma',[f,s]])));
+[7,14].forEach(n=>[[30,70],[25,75]].forEach(b=>GRID.push(['rsi',[n,...b]])));[10,20,55].forEach(n=>GRID.push(['brk',[n]]));
+function bt(c,pos,a,b){let eq=1,pk=1,dd=0,tr=0,w=0,ent=1;for(let i=Math.max(a,1);i<b;i++){const r=c[i]/c[i-1]-1,q=pos[i-1];let x=q*r;if(pos[i]!=q){tr++;if(q&&c[i]*q>=ent*q)w++;ent=c[i]}eq*=1+x;pk=Math.max(pk,eq);dd=Math.max(dd,1-eq/pk)}return{ret:(eq-1)*100,dd:dd*100,tr,w:tr?w/tr*100:0}}
+let tf='1h',D=agg(1),W=120,res=[],sel=null;
+function build(){D=agg(TF[tf]);const m=$('pos');m.max=Math.max(0,D.length-W);m.value=m.max;draw()}
+function sigs(){return sel?S[sel.k](D.map(x=>x.c),sel.p):null}
+function draw(){const cv=$('cv'),dpr=devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;cv.width=w*dpr;cv.height=h*dpr;const g=cv.getContext('2d');g.scale(dpr,dpr);
+ const cs=getComputedStyle(document.documentElement),up=cs.getPropertyValue('--up'),dn=cs.getPropertyValue('--dn'),mu=cs.getPropertyValue('--mu'),ac=cs.getPropertyValue('--ac'),bd=cs.getPropertyValue('--bd');
+ const s=+$('pos').value,V=D.slice(s,s+W),atEnd=s+W>=D.length,ex=atEnd?20:0,tot=V.length+ex;
+ let c=D.map(x=>x.c),f=null;
+ if(atEnd){const y=c.slice(-50),n=y.length,mx=(n-1)/2,my=y.reduce((a,b)=>a+b)/n;let nu=0,de=0;y.forEach((v,i)=>{nu+=(i-mx)*(v-my);de+=(i-mx)**2});const sl=nu/de,sd=Math.sqrt(y.reduce((a,v,i)=>a+(v-(my+sl*(i-mx)))**2,0)/n);f={sl,sd,last:c[c.length-1]}}
+ let hi=Math.max(...V.map(x=>x.h)),lo=Math.min(...V.map(x=>x.l));if(f){hi=Math.max(hi,f.last+f.sl*20+f.sd*2);lo=Math.min(lo,f.last+f.sl*20-f.sd*2)}
+ const pd=(hi-lo)*.06;hi+=pd;lo-=pd;const X=i=>(i+.5)/tot*(w-46),Y=v=>h-16-(v-lo)/(hi-lo)*(h-30),bw=Math.max(1,(w-46)/tot*.65);
+ g.font="10px system-ui";g.fillStyle=mu;g.strokeStyle=bd;for(let k=0;k<5;k++){const v=lo+(hi-lo)*k/4,y=Y(v);g.beginPath();g.moveTo(0,y);g.lineTo(w-44,y);g.stroke();g.fillText(v.toFixed(DEC),w-42,y+3)}
+ V.forEach((x,i)=>{const col=x.c>=x.o?up:dn;g.strokeStyle=g.fillStyle=col;g.beginPath();g.moveTo(X(i),Y(x.h));g.lineTo(X(i),Y(x.l));g.stroke();g.fillRect(X(i)-bw/2,Math.min(Y(x.o),Y(x.c)),bw,Math.max(1,Math.abs(Y(x.o)-Y(x.c))))});
+ const ma=sma(c,20).slice(s,s+W);g.strokeStyle=ac;g.lineWidth=1.5;g.beginPath();let st=0;ma.forEach((v,i)=>{if(v==null)return;st?g.lineTo(X(i),Y(v)):g.moveTo(X(i),Y(v));st=1});g.stroke();g.lineWidth=1;
+ const sg=sigs();if(sg){for(let i=1;i<V.length;i++){const a=sg[s+i],b=sg[s+i-1];if(a!=b&&a!=0){g.fillStyle=a>0?up:dn;g.beginPath();const x=X(i),y=a>0?Y(V[i].l)+10:Y(V[i].h)-10;g.moveTo(x,y+(a>0?-7:7));g.lineTo(x-5,y+(a>0?5:-5));g.lineTo(x+5,y+(a>0?5:-5));g.fill()}}}
+ if(f){g.fillStyle=ac+"33";g.beginPath();for(let k=0;k<=20;k++){const v=f.last+f.sl*k+f.sd*Math.sqrt(k/5);k?g.lineTo(X(V.length-1+k),Y(v)):g.moveTo(X(V.length-1),Y(f.last))}for(let k=20;k>=0;k--){const v=f.last+f.sl*k-f.sd*Math.sqrt(k/5);g.lineTo(X(V.length-1+k),Y(v))}g.fill();g.strokeStyle=ac;g.setLineDash([4,3]);g.beginPath();g.moveTo(X(V.length-1),Y(f.last));g.lineTo(X(V.length-1+20),Y(f.last+f.sl*20));g.stroke();g.setLineDash([])}
+ const d=t=>new Date(t).toISOString().slice(5,16).replace('T',' ');$('rng').textContent=d(V[0].t)+' → '+d(V[V.length-1].t);
+ $('info').textContent=(sel?name[sel.k](sel.p):'بدون استراتيجية')+(f?' · المخروط = توقع 20 شمعة':'')}
+$('tfs').innerHTML=Object.keys(TF).map(k=>`<button data-k="${k}" class="${k==tf?'on':''}">${k}</button>`).join('');
+$('tfs').onclick=e=>{const k=e.target.dataset.k;if(!k)return;tf=k;[...$('tfs').children].forEach(b=>b.classList.toggle('on',b.dataset.k==k));sel=null;build();fill()};
+$('ws').innerHTML=[60,120,250].map(n=>`<button data-n="${n}" class="${n==W?'on':''}">${n}</button>`).join('');
+$('ws').onclick=e=>{const n=+e.target.dataset.n;if(!n)return;W=n;[...$('ws').children].forEach(b=>b.classList.toggle('on',+b.dataset.n==n));const m=$('pos');m.max=Math.max(0,D.length-W);m.value=Math.min(m.value,m.max);draw()};
+$('pos').oninput=draw;addEventListener('resize',draw);
+const AG=[['🧹','محلل البيانات','ينظف السلاسل ويبني الأطر'],['🔎','صائد الأنماط','يبحث عن تقاطعات واختراقات'],['🧪','مختبر الاستراتيجيات','يجرب كل التركيبات'],['🛡️','مدير المخاطر','يفحص DD وoverfitting'],['🔮','المتنبئ','يحسب المخروط الإحصائي']];
+const BG=[35,60,85,20,45];$('ag').innerHTML=`<div class='ceo'><b>🧭 المنسّق (CEO)</b><div class='sub'>يوزّع المهام ويتخذ القرار · ميزانية 100k توكن · استهلاك 62%</div></div><div class='sub' style='text-align:center'>▼ الفريق يرفع تقاريره له ▼</div><div class='agents'>`+AG.map((a,i)=>`<div class='ag'><b>${a[0]} ${a[1]}<span class='dot' id='d${i}'></span></b><span class='sub'>${a[2]}</span><div class='bar'><i style='width:${BG[i]}%'></i></div><span class='sub'>ميزانية ${BG[i]}%</span></div>`).join('')+`</div>`;
+const log=t=>{const l=$('log');l.innerHTML+=`<div>${new Date().toLocaleTimeString()} · ${t}</div>`;l.scrollTop=1e9};
+const act=i=>AG.forEach((_,j)=>$('d'+j).classList.toggle('w',j==i));
+function fill(){const rows=res.filter(r=>r.tf==tf).sort((a,b)=>b.oos-a.oos);$('tb').innerHTML=rows.map((r,i)=>`<tr data-i="${res.indexOf(r)}" class="${sel&&sel===r?'sel':''}"><td>${name[r.k](r.p)}</td><td>${r.tf}</td><td class="${r.is>=0?'up':'dn'}">${r.is.toFixed(1)}</td><td class="${r.oos>=0?'up':'dn'}">${r.oos.toFixed(1)}</td><td>${r.w.toFixed(0)}</td><td>${r.dd.toFixed(0)}</td><td>${r.tr}</td></tr>`).join('')||'<tr><td colspan=7 class=sub>شغّل التجارب أولاً</td></tr>'}
+$('tb').onclick=e=>{const tr=e.target.closest('tr');if(!tr||!tr.dataset.i)return;sel=res[+tr.dataset.i];fill();draw()};
+$('go').onclick=async()=>{$('go').disabled=true;res=[];$('log').innerHTML='';const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+ act(0);log('تجهيز البيانات: '+H.length+' شمعة (5 دقائق، 60 يوم)، 5 أطر زمنية');await sleep(300);act(1);log('مسح الأنماط على كل إطار');await sleep(300);act(2);let n=0;const tot=GRID.length*3;
+ for(const k of Object.keys(TF)){const d=agg(TF[k]),c=d.map(x=>x.c),cut=Math.floor(c.length*.7);
+  for(const [s,pr] of GRID){const ps=S[s](c,pr),a=bt(c,ps,0,cut),b=bt(c,ps,cut,c.length);res.push({k:s,p:pr,tf:k,is:a.ret,oos:b.ret,w:b.w,dd:b.dd,tr:a.tr+b.tr});n++;$('prog').textContent=n+'/'+tot;if(n%8==0){fill();await sleep(20)}}log(`إطار ${k}: اكتملت ${GRID.length} تجربة`)}
+ act(3);const ov=res.filter(r=>r.is>0&&r.oos<0).length,gd=res.filter(r=>r.is>0&&r.oos>0).length;log(`مدير المخاطر: ${ov} تجربة ربحت في IS وخسرت في OOS (overfitting)، و${gd} فقط صمدت في الفترتين`);await sleep(400);
+ act(4);const best=res.filter(r=>r.tf==tf&&r.is>0).sort((a,b)=>b.oos-a.oos)[0];if(best)sel=best;log('المتنبئ: المخروط على الشارت من انحدار آخر 50 شمعة، تقدير تقريبي');act(-1);fill();draw();opps();$('go').disabled=false};
+const AC={};const agd=k=>AC[k]||(AC[k]=agg(TF[k]));
+function compute(){res=[];for(const k of Object.keys(TF)){const c=agd(k).map(x=>x.c),cut=Math.floor(c.length*.7);for(const [s,pr] of GRID){const ps=S[s](c,pr),a=bt(c,ps,0,cut),b=bt(c,ps,cut,c.length);res.push({k:s,p:pr,tf:k,is:a.ret,oos:b.ret,w:b.w,dd:b.dd,tr:a.tr+b.tr})}}}
+function opps(){const L=[];res.forEach((r,i)=>{const d=agd(r.tf),c=d.map(x=>x.c),sg=S[r.k](c,r.p),s=sg[sg.length-1];if(!s)return;const atr=d.slice(-14).reduce((a,x)=>a+(x.h-x.l),0)/14,e=c[c.length-1];L.push({i,r,s,e,atr,ok:r.is>0&&r.oos>0,conf:Math.max(5,Math.min(92,r.w*.6+(r.oos>0?20:0)+(r.is>0?10:0)-r.dd*.3))})});
+L.sort((a,b)=>(b.ok-a.ok)||b.conf-a.conf);const ok=L.filter(x=>x.ok),lg=ok.filter(x=>x.s>0).length,sh=ok.length-lg;
+$('cons').innerHTML='<b>قرار المنسّق (CEO):</b> '+(ok.length?(lg>sh?'ميل صاعد 📈':sh>lg?'ميل هابط 📉':'محايد ⚖️')+` — ${lg} شراء مقابل ${sh} بيع من ${ok.length} استراتيجية صمدت في الفترتين`:'لا توجد استراتيجية صمدت في الفترتين الآن، الأفضل الانتظار');
+$('op').innerHTML=L.slice(0,6).map(x=>{const r=x.r,f=v=>v.toFixed(2);return `<div class='op' data-i='${x.i}'><b>${x.s>0?'🟢 شراء':'🔴 بيع'} · ${name[r.k](r.p)} · ${r.tf}</b><div class='bar'><i style='width:${x.conf}%'></i></div><span class='sub'>الثقة ${x.conf.toFixed(0)}% · نسبة النجاح التاريخية ${r.w.toFixed(0)}% · أقصى تراجع ${r.dd.toFixed(0)}%</span><span class='sub'>دخول ${f(x.e)} · وقف ${f(x.e-x.s*2*x.atr)} · هدف ${f(x.e+x.s*3*x.atr)} (R:R 1.5)</span><span class='sub'>${x.ok?`✅ صمدت: IS ${r.is.toFixed(0)}% / OOS ${r.oos.toFixed(0)}%`:'⚠️ ضعيفة: ربحت في فترة وخسرت في أخرى (overfitting محتمل)'}</span></div>`}).join('')||'<div class=sub>لا توجد إشارات الآن</div>'}
+$('op').onclick=e=>{const c=e.target.closest('.op');if(!c)return;const r=res[+c.dataset.i];sel=r;tf=r.tf;[...$('tfs').children].forEach(b=>b.classList.toggle('on',b.dataset.k==tf));build();fill();scrollTo({top:document.querySelector('canvas').offsetTop-60,behavior:'smooth'})};
+let OPS=[],LV=[],GF='all',SC='',cur=0;const clr=()=>{for(const k in AC)delete AC[k]};
+function calc(){const out=[];for(const k of Object.keys(TF)){const d=agd(k),c=d.map(x=>x.c),cut=Math.floor(c.length*.7),atr=d.slice(-14).reduce((a,x)=>a+(x.h-x.l),0)/14;for(const [s,pr] of GRID){const ps=S[s](c,pr),a=bt(c,ps,0,cut),b=bt(c,ps,cut,c.length);out.push({k:s,p:pr,tf:k,is:a.ret,oos:b.ret,w:b.w,dd:b.dd,tr:a.tr+b.tr,sig:ps[ps.length-1],atr,e:c[c.length-1]})}}return out}
+function compute(){res=calc()}
+function rows(si,rs){return rs.filter(r=>r.sig).map(r=>({si,m:SYM[si],r,s:r.sig,e:r.e,atr:r.atr,ok:r.is>0&&r.oos>0,conf:Math.max(5,Math.min(92,r.w*.6+(r.oos>0?20:0)+(r.is>0?10:0)-r.dd*.3))}))}
+function opps(){const L=OPS.filter(x=>GF=='all'||x.m.g==GF).sort((a,b)=>(b.ok-a.ok)||b.conf-a.conf);const ok=L.filter(x=>x.ok),lg=ok.filter(x=>x.s>0).length,sh=ok.length-lg;LV=L.slice(0,8);
+$('cons').innerHTML=(SC?`<div class='sub'>${SC}</div>`:'')+'<b>قرار المنسّق (CEO):</b> '+(ok.length?(lg>sh?'ميل صاعد 📈':sh>lg?'ميل هابط 📉':'محايد ⚖️')+` — ${lg} شراء مقابل ${sh} بيع من ${ok.length} فرصة صمدت في الفترتين (من ${L.length} إشارة)`:'لا توجد فرصة صمدت في الفترتين الآن');
+$('op').innerHTML=LV.map((x,j)=>{const r=x.r,f=v=>v.toFixed(x.m.dec);return `<div class='op' data-j='${j}'><b>${x.s>0?'🟢 شراء':'🔴 بيع'} ${x.m.n} · ${name[r.k](r.p)} · ${r.tf}</b><div class='bar'><i style='width:${x.conf}%'></i></div><span class='sub'>الثقة ${x.conf.toFixed(0)}% · نسبة النجاح التاريخية ${r.w.toFixed(0)}% · أقصى تراجع ${r.dd.toFixed(0)}%</span><span class='sub'>دخول ${f(x.e)} · وقف ${f(x.e-x.s*2*x.atr)} · هدف ${f(x.e+x.s*3*x.atr)} (R:R 1.5)</span><span class='sub'>${x.ok?`✅ صمدت: IS ${r.is.toFixed(0)}% / OOS ${r.oos.toFixed(0)}%`:'⚠️ ضعيفة: ربحت في فترة وخسرت في أخرى (overfitting محتمل)'}</span></div>`}).join('')||'<div class=sub>لا توجد إشارات بعد</div>'}
+function switchSym(i){cur=i;gen(SYM[i]);clr();DEC=SYM[i].dec;$('st').value=i;compute();sel=res.filter(r=>r.tf==tf&&r.is>0).sort((a,b)=>b.oos-a.oos)[0]||null;build();fill()}
+async function scan(){OPS=[];for(let i=0;i<SYM.length;i++){const sH=H,sA={...AC};gen(SYM[i]);clr();OPS.push(...rows(i,calc()));H=sH;clr();Object.assign(AC,sA);SC='جارٍ مسح الأسواق... '+(i+1)+'/'+SYM.length;opps();await new Promise(r=>setTimeout(r,15))}SC='';opps()}
+$('st').innerHTML=SYM.map((m,i)=>`<option value='${i}'>${m.n}</option>`).join('');$('st').onchange=e=>switchSym(+e.target.value);$('gr').onchange=e=>{GF=e.target.value;opps()};
+$('op').onclick=e=>{const c=e.target.closest('.op');if(!c)return;const x=LV[+c.dataset.j];if(cur!=x.si)switchSym(x.si);tf=x.r.tf;sel=res.find(r=>r.tf==tf&&r.k==x.r.k&&r.p.join()==x.r.p.join())||null;[...$('tfs').children].forEach(b=>b.classList.toggle('on',b.dataset.k==tf));build();fill();scrollTo({top:document.querySelector('canvas').offsetTop-60,behavior:'smooth'})};
+compute();sel=res.filter(r=>r.tf==tf&&r.is>0).sort((a,b)=>b.oos-a.oos)[0]||null;build();fill();opps();scan();
+</script></body></html>
