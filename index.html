@@ -1,109 +1,217 @@
-<!doctype html>
-<html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>فريق التحليل الذكي</title>
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مختبر وكلاء التداول</title>
+<meta name="claude:search" content="Arabic web app that runs a multi-agent paper-trading simulation in the browser. Sixteen strategy agents vote on forex, gold, silver, oil and crypto pairs, learn from each other and ban weak pairs. Dashboard with win rate, profit factor and equity curve. Similar to a trading bot backtester.">
 <style>
-:root{--bg:#f6f7f9;--card:#fff;--tx:#14171c;--mu:#6b7280;--bd:#e3e6ea;--up:#16a34a;--dn:#dc2626;--ac:#6d4aff;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media(prefers-color-scheme:dark){:root{--bg:#0e1116;--card:#171b22;--tx:#e8eaee;--mu:#8b93a1;--bd:#262c36;--ac:#9b85ff}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,-apple-system,Tahoma,sans-serif;padding:12px}
-h1{font-size:19px;margin:4px 0}.sub{color:var(--mu);font-size:12px}.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0}
-button,select{font:inherit;background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:9px;padding:6px 10px}button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
-.op,.ag,.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px;margin:7px 0;font-size:13px}.op .sub{display:block}
-.pc{float:left;color:var(--ac);font-size:17px}.bar{height:6px;background:var(--bd);border-radius:4px;margin:5px 0}.bar i{display:block;height:100%;background:var(--ac);border-radius:4px}
-.agents{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}.ag{margin:0}.ag b{display:block}.ag .sub{display:block}
-.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--mu);margin-right:5px}.dot.w{background:var(--up)}
-#bn{color:var(--dn);font-size:13px}[hidden]{display:none!important}
-</style></head><body>
-<h1>📈 فريق التحليل الذكي</h1><div class="sub" id="st">جارٍ جلب الأسواق...</div><div id="bn"></div>
-<div class="row" id="tabs"><button class="on" data-t="o">🎯 الفرص</button><button data-t="a">👥 الوكلاء</button><button data-t="m">🧠 الخبرة</button><button id="pz">⏸</button>
-<select id="gr"><option value="all">كل الأسواق</option><option value="cr">عملات رقمية</option><option value="fx">أزواج عملات</option><option value="mt">ذهب/فضة</option></select></div>
-<div id="o"></div><div id="a" hidden></div><div id="m" hidden></div>
-<div class="sub">⚠️ ليست نصيحة مالية. النسبة تقدير إحصائي من اختبارات تاريخية بعد خصم عمولة 0.08%، وتتصحح تلقائياً من نتائج السوق الحي. التقديرات تقدر تغلط.</div>
+:root{--bg:#f6f7f9;--card:#fff;--tx:#14171c;--mu:#667085;--bd:#e3e6eb;--ac:#0b6bcb;--gn:#12805c;--rd:#c0362c;--bar:#d7e6f8}
+@media (prefers-color-scheme:dark){:root{--bg:#0e1116;--card:#161b22;--tx:#e8ebf0;--mu:#8b95a5;--bd:#262d38;--ac:#58a6ff;--gn:#3fb950;--rd:#f85149;--bar:#1d3556}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;line-height:1.5}
+.w{max-width:900px;margin:0 auto;padding:16px}
+h1{font-size:1.35rem;margin:6px 0}h2{font-size:1.05rem;margin:0 0 10px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin:12px 0}
+.warn{border-color:var(--rd);font-size:.9rem}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+label{font-size:.85rem;color:var(--mu);display:flex;flex-direction:column;gap:4px}
+input[type=number]{width:110px;padding:8px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx)}
+button{padding:10px 16px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font-size:.95rem;cursor:pointer}
+button.p{background:var(--ac);color:#fff;border-color:var(--ac)}button:disabled{opacity:.6}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.k{background:var(--bg);border-radius:10px;padding:10px}.k b{display:block;font-size:1.25rem}.k span{font-size:.8rem;color:var(--mu)}
+.sc{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.88rem}
+th,td{padding:6px 8px;text-align:right;border-bottom:1px solid var(--bd);white-space:nowrap}
+th{color:var(--mu);font-weight:600}
+.pos{color:var(--gn)}.neg{color:var(--rd)}
+.tb{height:8px;background:var(--bd);border-radius:4px;min-width:70px}.tb i{display:block;height:100%;background:var(--ac);border-radius:4px}
+ul{margin:0;padding-inline-start:18px;font-size:.88rem}
+.mu{color:var(--mu);font-size:.85rem}
+svg{width:100%;height:150px;display:block}
+</style>
+</head>
+<body>
+<div class="w">
+<h1>🤖 مختبر وكلاء التداول</h1>
+<div class="mu">16 وكيلاً يتعلمون من أخطائهم ومن بعضهم، ويختارون أقوى الفرص فقط</div>
+
+<div class="card warn">⚠️ هذه أداة <b>محاكاة واختبار رجعي فقط</b> وماشي توصية مالية. لا يوجد نظام يضمن نسبة نجاح 100%. الأرباح الكبيرة على البيانات الاصطناعية غير حقيقية. جرّب على بيانات حقيقية وحساب تجريبي قبل أي قرار.</div>
+
+<div class="card">
+<h2>الإعدادات</h2>
+<div class="row">
+<label>عدد الشموع<input id="bars" type="number" value="2500" min="400" max="8000"></label>
+<label>رقم البذرة<input id="seed" type="number" value="1"></label>
+<label style="flex-direction:row;align-items:center;gap:6px"><input id="fresh" type="checkbox"> ابدأ بذاكرة فارغة</label>
+</div>
+<div class="row" style="margin-top:10px">
+<label>بيانات حقيقية (اختياري): ملفات CSV باسم الزوج مثل EURUSD.csv وفيها open,high,low,close
+<input id="csv" type="file" accept=".csv" multiple></label>
+</div>
+<div class="mu" id="csvinfo" style="margin:6px 0">بدون ملفات: تُستعمل بيانات اصطناعية</div>
+<div class="row"><button class="p" id="go">تشغيل المحاكاة</button><button id="reset">مسح الذاكرة</button></div>
+</div>
+
+<div id="out"></div>
+</div>
+
 <script>
-const $=i=>document.getElementById(i),sleep=ms=>new Promise(r=>setTimeout(r,ms)),R=Math.random,cl=(x,a,b)=>Math.max(a,Math.min(b,x)),gs=()=>Math.sqrt(-2*Math.log(R()+1e-9))*Math.cos(6.283*R());
-const TFS=['15m','1h','4h'],MS={'15m':9e5,'1h':36e5,'4h':144e5},U=[],UG={},D={},P={};let SIM=0,RUN=1,TAB='o',GF='all',OP=[],VQ=[],ST={};
-'BTC ETH BNB SOL XRP ADA DOGE AVAX LINK DOT TRX LTC ATOM NEAR APT ARB OP SUI INJ SHIB UNI AAVE FIL ETC BCH'.split(' ').forEach(s=>U.push({n:s+'USDT',g:'cr'}));
-['EURUSDT','GBPUSDT','AUDUSDT','PAXGUSDT'].forEach(s=>U.push({n:s,g:s=='PAXGUSDT'?'mt':'fx'}));U.push({n:'XAUUSDT',g:'mt',f:1},{n:'XAGUSDT',g:'mt',f:1});U.forEach(u=>UG[u.n]=u.g);
-const MEM=(()=>{try{return JSON.parse(localStorage.getItem('ftm1'))}catch(e){}})()||{hof:{},fam:{},gen:{},xp:{},led:[],live:{},cal:[0,0,0],ev:0};
-const save=()=>{try{localStorage.setItem('ftm1',JSON.stringify(MEM))}catch(e){}},xp=(id,n=1)=>{MEM.xp[id]=(MEM.xp[id]||0)+n;ST[id]=Date.now()};
-/* مؤشرات */
-const sma=(a,n)=>{const o=Array(a.length).fill(null);let s=0;for(let i=0;i<a.length;i++){s+=a[i];if(i>=n)s-=a[i-n];if(i>=n-1)o[i]=s/n}return o};
-const ema=(a,n)=>{const k=2/(n+1),o=[];let e=a[0];for(const x of a){e=x*k+e*(1-k);o.push(e)}return o};
-const sd=(a,n)=>a.map((_,i)=>{if(i<n-1)return null;let m=0,v=0;for(let j=i-n+1;j<=i;j++)m+=a[j];m/=n;for(let j=i-n+1;j<=i;j++)v+=(a[j]-m)**2;return Math.sqrt(v/n)});
-const rsi=(a,n)=>{const o=[null];let g=0,l=0;for(let i=1;i<a.length;i++){const d=a[i]-a[i-1];g=(g*(n-1)+Math.max(d,0))/n;l=(l*(n-1)+Math.max(-d,0))/n;o.push(i<n?null:100-100/(1+g/(l||1e-9)))}return o};
-const M=(d,k,f)=>d.ic[k]||(d.ic[k]=f()),X=(a,b)=>a.map((_,i)=>a[i]==null||b[i]==null?0:a[i]>b[i]?1:-1);
-const FM={
-sma:{r:[[3,30],[20,150]],f:(d,[a,b])=>X(M(d,'s'+a,()=>sma(d.c,a)),M(d,'s'+b,()=>sma(d.c,b)))},
-ema:{r:[[3,30],[20,150]],f:(d,[a,b])=>X(M(d,'e'+a,()=>ema(d.c,a)),M(d,'e'+b,()=>ema(d.c,b)))},
-mom:{r:[[3,60]],f:(d,[n])=>d.c.map((x,i)=>i<n?0:x>d.c[i-n]?1:-1)},
-macd:{r:[[5,16],[17,40]],f:(d,[a,b])=>{const A=M(d,'e'+a,()=>ema(d.c,a)),B=M(d,'e'+b,()=>ema(d.c,b)),m=A.map((x,i)=>x-B[i]);return X(m,ema(m,9))}},
-brk:{r:[[8,80]],f:(d,[n])=>{let s=0;return d.c.map((x,i)=>{if(i<n)return 0;let hi=-1e99,lo=1e99;for(let j=i-n;j<i;j++){hi=Math.max(hi,d.c[j]);lo=Math.min(lo,d.c[j])}if(x>hi)s=1;else if(x<lo)s=-1;return s})}},
-rsi:{rev:1,r:[[5,21],[15,40],[60,85]],f:(d,[n,lo,hi])=>{const r=M(d,'r'+n,()=>rsi(d.c,n));let s=0;return r.map(v=>{if(v==null)return 0;if(v<lo)s=1;else if(v>hi)s=-1;else if((s==1&&v>50)||(s==-1&&v<50))s=0;return s})}},
-bb:{rev:1,fl:[1],r:[[10,40],[1,3]],f:(d,[n,k])=>{const m=M(d,'s'+n,()=>sma(d.c,n)),v=M(d,'d'+n,()=>sd(d.c,n));let s=0;return d.c.map((x,i)=>{if(m[i]==null)return 0;const z=(x-m[i])/(v[i]||1e-9);if(z<-k)s=1;else if(z>k)s=-1;else if((s==1&&z>0)||(s==-1&&z<0))s=0;return s})}}};
-const FN={sma:'تقاطع SMA',ema:'تقاطع EMA',mom:'الزخم',macd:'MACD',brk:'الاختراق',rsi:'RSI عكسي',bb:'بولينجر'},GN={cr:'عملات رقمية',fx:'أزواج',mt:'ذهب/فضة'};
-const AG=[...Object.keys(FM).map(f=>({id:'h_'+f,ic:'🔎',nm:'صائد '+FN[f],ds:'يبحث في عائلة '+FN[f]})),
-{id:'mut',ic:'🧬',nm:'المطوّر',ds:'يطفّر أفضل الجينات'},{id:'cro',ic:'🔀',nm:'المهجّن',ds:'يدمج استراتيجيات وينقل الخبرة بين الأصول'},{id:'skp',ic:'🕵️',nm:'الشكّاك',ds:'اختبار تبديل عشوائي: النجاح صدفة؟'},{id:'val',ic:'🛡️',nm:'المدقق',ds:'يعيد اختبار القديم ويتقاعد الفاشل'},{id:'jud',ic:'⚖️',nm:'الحكم الحي',ds:'يقيّم توقعات الفريق على السوق الحقيقي'},{id:'cal',ic:'🎚️',nm:'المعايِر',ds:'يصحح الثقة المبالغ فيها'},{id:'reg',ic:'🌦️',nm:'كاشف النظام',ds:'ترند ولا تذبذب؟'},{id:'rsk',ic:'🧯',nm:'مدير المخاطر',ds:'وقف وهدف من ATR'},{id:'ens',ic:'🗳️',nm:'المجمّع',ds:'يصوّت ويرتب الفرص'},{id:'sct',ic:'📡',nm:'كشّاف السوق',ds:'يجلب الأسعار المباشرة'},{id:'ceo',ic:'🧭',nm:'المنسّق',ds:'يوزع الجهد على الأنجح'},{id:'mem',ic:'💾',nm:'أمين الذاكرة',ds:'يحفظ الخبرة'}];
-/* تقييم: 3 طيّات للتحسين + طيّة رابعة مغلقة (holdout) لا يراها الوكلاء */
-function ev(d,g,cost=.0008){let p=FM[g.f].f(d,g.p);if(g.lo)p=p.map(x=>x>0?x:0);const c=d.c,n=c.length,br=new Float64Array(n),T=[];let ent=p[0]?c[0]:0;
-for(let i=1;i<n;i++){const a=p[i-1],b=p[i];br[i]=a*(c[i]/c[i-1]-1)-cost*Math.abs(b-a);if(b!=a){if(a){const x=a*(c[i]/ent-1)-2*cost;T.push([i,x>0?1:0])}if(b)ent=c[i]}}
-const s=150,fl=Math.floor((n-s)/4),B=[s,s+fl,s+2*fl,s+3*fl,n],F=[],tr=[],w=[];let cum=0,pk=0,dd=0;
-for(let k=0;k<4;k++){let r=0;for(let i=B[k];i<B[k+1];i++){r+=br[i];cum+=br[i];pk=Math.max(pk,cum);dd=Math.max(dd,pk-cum)}F.push(r*100);const t=T.filter(x=>x[0]>=B[k]&&x[0]<B[k+1]);tr.push(t.length);w.push(t.reduce((a,x)=>a+x[1],0))}
-const o=F.slice(0,3),m=(o[0]+o[1]+o[2])/3,v=Math.sqrt(o.reduce((a,x)=>a+(x-m)**2,0)/3),to=tr[0]+tr[1]+tr[2];let age=0;for(let i=n-1;i>0&&p[i]==p[n-1];i--)age++;
-return{sc:m-.7*v-(to<9?(9-to)*.3:0)-(o.filter(x=>x>0).length<2?2:0)-dd*10,h:F[3],nt:to+tr[3],w:w[0]+w[1]+w[2]+w[3],dd:dd*100,to,sg:p[n-1],age}}
-const wl=(w,n)=>{const z=1.96,p=w/n;return(p+z*z/(2*n)-z*Math.sqrt(p*(1-p)/n+z*z/(4*n*n)))/(1+z*z/n)};
-/* جينات */
-const fixG=g=>{const m=FM[g.f];g.p=g.p.map((v,i)=>{v=cl(v,m.r[i][0],m.r[i][1]);return m.fl&&m.fl.includes(i)?+v.toFixed(1):Math.round(v)});if((g.f=='sma'||g.f=='ema')&&g.p[0]>=g.p[1])g.p[1]=g.p[0]+5;return g};
-const newG=f=>fixG({f,p:FM[f].r.map(([a,b])=>a+R()*(b-a)),lo:R()<.3?1:0});
-const mutG=(g,k)=>{const sg=Math.max(.05,.4/(1+(MEM.gen[k]||0)/80));const h={f:g.f,p:g.p.map((v,i)=>v+gs()*sg*(FM[g.f].r[i][1]-FM[g.f].r[i][0])),lo:g.lo};if(R()<.1)h.lo=1-h.lo;return fixG(h)};
-const nm=g=>FN[g.f]+' '+g.p.join('/')+(g.lo?' (شراء فقط)':'');
-function offer(k,g,e,id){MEM.gen[k]=(MEM.gen[k]||0)+1;MEM.ev++;const fk=UG[k.split('|')[0]]+'|'+g.f,s=MEM.fam[fk]||(MEM.fam[fk]=[0,0]);s[1]++;let ins=0;
-if(e.sc>0&&e.to>=9){const H=MEM.hof[k]||(MEM.hof[k]=[]),j=H.findIndex(x=>JSON.stringify(x.g)==JSON.stringify(g)),rec={g,sc:e.sc,h:e.h,nt:e.nt,w:e.w,dd:e.dd,sg:e.sg,age:e.age};
-if(j>=0)Object.assign(H[j],rec);else if(H.length<8||e.sc>H[H.length-1].sc){H.push(rec);ins=1}H.sort((a,b)=>b.sc-a.sc);H.length=Math.min(H.length,8)}
-s[0]+=(e.sc>0?1:0)+ins*2;xp(id,ins?12:1)}
-const KS=()=>Object.keys(D),pickK=()=>{const K=KS();let b=null;for(let i=0;i<3;i++){const k=K[0|R()*K.length];if(!b||(MEM.gen[k]||0)<(MEM.gen[b]||0))b=k}return b};
-const pickFam=gr=>{xp('ceo',1);const fs=Object.keys(FM),w=fs.map(f=>{const s=MEM.fam[gr+'|'+f]||[0,0];return(s[0]+1)/(s[1]+4)+.03});let r=R()*w.reduce((a,b)=>a+b);for(let i=0;i<fs.length;i++)if((r-=w[i])<=0)return fs[i];return fs[0]};
-function skeptic(k,rec){const c=D[k].c,lr=[];for(let i=1;i<c.length;i++)lr.push(Math.log(c[i]/c[i-1]));let worse=0;const N=12;
-for(let t=0;t<N;t++){const q=[];for(let i=0;i<lr.length;i+=8)q.push(lr.slice(i,i+8));q.sort(()=>R()-.5);let p=c[0];const cc=[p];q.flat().forEach(x=>cc.push(p*=Math.exp(x)));if(ev({c:cc,ic:{}},rec.g).sc>=rec.sc)worse++}
-rec.lk=worse/N>.2?1:0;rec.sk=1-rec.lk;xp('skp',4)}
-function validate(k){const H=MEM.hof[k];if(!H)return;const d=D[k];MEM.hof[k]=H.filter(r=>{const e=ev(d,r.g);Object.assign(r,{sc:e.sc,h:e.h,nt:e.nt,w:e.w,dd:e.dd,sg:e.sg,age:e.age});return e.sc>0&&e.to>=9});xp('val',1)}
-function step(){if(VQ.length&&R()<.5){validate(VQ.pop());return}const k=pickK();if(!k)return;const d=D[k],r=R(),H=MEM.hof[k]||[];let g,id;
-if(r<.62){const f=pickFam(UG[k.split('|')[0]]),hf=H.filter(x=>x.g.f==f);id='h_'+f;g=hf.length&&R()<.6?mutG(hf[0|R()*hf.length].g,k):newG(f)}
-else if(r<.78&&H.length){id='mut';g=mutG(H[0|R()*Math.min(H.length,4)].g,k)}
-else if(r<.88){id='cro';const o=MEM.hof[pickK()]||[],a=H[0|R()*H.length]||o[0|R()*o.length],b=o[0|R()*o.length];if(!a)return;
-if(!b||a.g.f!=b.g.f){g=mutG(a.g,k);if(b&&R()<.5)g.lo=b.g.lo}else g=fixG({f:a.g.f,p:a.g.p.map((v,i)=>(v+b.g.p[i])/2),lo:R()<.5?a.g.lo:b.g.lo})}
-else if(r<.94&&H.length){skeptic(k,H[0|R()*H.length]);return}
-else{if(H.length)validate(k);return}
-offer(k,g,ev(d,g),id)}
-/* المجمّع: تصويت مرجّح + معايرة + نظام السوق */
-function aggregate(){const by={},out=[];for(const k in MEM.hof){const[s,tf]=k.split('|');if(!D[k])continue;(by[s]||(by[s]=[])).push(...MEM.hof[k].filter(r=>r.sg!==undefined&&!r.lk).map(r=>({r,tf,k})))}
-const C=MEM.cal,cf=C[1]>=10?cl((C[0]/C[1])/(C[2]/C[1]/100),.5,1.3):1;
-for(const s in by){const L=by[s].map(x=>{const r=x.r,c=D[x.k].c,n=c.length;let w=wl(r.w,r.nt)*100;if(r.h<=0)w*=.5;if(r.nt<20)w*=.85;const lv=MEM.live[r.g.f]||[0,0];w*=cl((lv[0]+3)/(lv[1]+6)*2,.6,1.4);
-let tp=0;for(let i=n-20;i<n;i++)tp+=Math.abs(c[i]-c[i-1]);const er=Math.abs(c[n-1]-c[n-21])/(tp||1);w*=FM[r.g.f].rev?(er>.3?.85:1.15):(er>.3?1.15:.85);w*=r.age<=5?1.1:r.age>40?.8:1;return{...x,w,sg:r.sg}}),nz=L.filter(x=>x.sg);if(nz.length<2)continue;
-const dir=Math.sign(nz.reduce((a,x)=>a+x.w*x.sg,0)),ag=nz.filter(x=>x.sg==dir);if(ag.length<2)continue;const sh=ag.reduce((a,x)=>a+x.w,0)/nz.reduce((a,x)=>a+x.w,0);
-const pct=cl(ag.reduce((a,x)=>a+x.w,0)/ag.length*sh*cf,0,95),b=ag.sort((a,b)=>b.w-a.w)[0],d=D[b.k],n=d.c.length;let atr=0;for(let i=n-14;i<n;i++)atr+=d.h[i]-d.l[i];atr/=14;const px=P[s]||d.c[n-1];
-out.push({s,dir,pct,na:ag.length,nt:nz.length,b,px,sl:px-dir*2*atr,tp:px+dir*3*atr,g:UG[s],sk:ag.some(x=>x.r.sk),fams:[...new Set(ag.map(x=>x.r.g.f))]})}
-return out.sort((a,b)=>b.pct-a.pct)}
-/* الحكم الحي: يسجل التوقعات ويقيّمها على السوق الفعلي */
-function logPred(O){const now=Date.now();O.slice(0,8).forEach(o=>{if(o.pct<20||MEM.led.some(x=>x.s==o.s&&x.t>now-4*36e5))return;MEM.led.push({s:o.s,tf:o.b.tf,dir:o.dir,p0:o.px,t:now,due:now+6*MS[o.b.tf],pct:o.pct,fams:o.fams})})}
-function judge(){const now=Date.now();MEM.led.forEach(x=>{if(x.done||now<x.due)return;const d=D[x.s+'|'+x.tf];if(!d)return;const p=P[x.s]||d.c[d.c.length-1];x.done=1;const win=x.dir*(p/x.p0-1)>.0016?1:0;
-x.fams.forEach(f=>{const l=MEM.live[f]||(MEM.live[f]=[0,0]);l[0]+=win;l[1]++;xp('h_'+f,win?6:1)});MEM.cal[0]+=win;MEM.cal[1]++;MEM.cal[2]+=x.pct;xp('jud',3);xp('cal',1)});MEM.led=MEM.led.slice(-300)}
-/* البيانات */
-const API=s=>s.f?'https://fapi.binance.com/fapi/v1/klines':'https://data-api.binance.vision/api/v3/klines';
-function sim(s,tf){let h=7;for(const ch of s.n+tf)h=(h*31+ch.charCodeAt(0))|0;let p=10+Math.abs(h)%900/10,t=Date.now()-1e3*MS[tf];const o={t:[],h:[],l:[],c:[],ic:{}};for(let i=0;i<1e3;i++){const x=p*Math.exp(.004*gs()+Math.sin(i/90+h)*.0008);o.t.push(t+=MS[tf]);o.h.push(Math.max(p,x)*1.001);o.l.push(Math.min(p,x)*.999);o.c.push(x);p=x}return o}
-async function refresh(){let ok=0,i=0;const jobs=[];U.forEach(s=>TFS.forEach(t=>jobs.push([s,t])));
-await Promise.all(Array(6).fill(0).map(async()=>{while(i<jobs.length){const[s,t]=jobs[i++];try{const r=await fetch(API(s)+'?symbol='+s.n+'&interval='+t+'&limit=1000');if(!r.ok)throw 0;const a=(await r.json()).slice(0,-1);if(a.length<400)throw 0;D[s.n+'|'+t]={t:a.map(x=>x[0]),h:a.map(x=>+x[2]),l:a.map(x=>+x[3]),c:a.map(x=>+x[4]),ic:{}};ok++}catch(e){}}}));
-if(!ok&&!KS().length){SIM=1;U.forEach(s=>TFS.forEach(t=>D[s.n+'|'+t]=sim(s,t)))}ST.ts=Date.now();VQ=KS();xp('sct',ok);judge()}
-function ws(){try{const w=new WebSocket('wss://data-stream.binance.vision/ws/!miniTicker@arr');w.onmessage=e=>JSON.parse(e.data).forEach(x=>P[x.s]=+x.c);w.onclose=()=>setTimeout(ws,5000)}catch(e){}}
-/* الواجهة */
-const fm=v=>v>=100?v.toFixed(2):v>=1?v.toFixed(4):v.toPrecision(4);
-function render(){const n=KS().length;$('st').textContent=(SIM?'🔴 محاكاة':'🟢 مباشر')+` · ${n/3|0} أصل · ${MEM.ev} تجربة · ${Object.values(MEM.hof).reduce((a,x)=>a+x.length,0)} استراتيجية محفوظة`+(ST.ts?' · تحديث '+new Date(ST.ts).toLocaleTimeString():'');
-$('bn').textContent=SIM?'ما تعدّاش الاتصال بـ Binance، هذي بيانات محاكاة مش سوق حقيقي. حدّث الصفحة لإعادة المحاولة.':'';
-if(TAB=='o'){const O=OP.filter(o=>GF=='all'||o.g==GF);$('o').innerHTML=O.slice(0,40).map((o,i)=>`<div class="op"><b>${i+1}. ${o.dir>0?'🟢 شراء':'🔴 بيع'} ${o.s} <span class="pc">${o.pct.toFixed(0)}%</span></b><div class="bar"><i style="width:${o.pct}%"></i></div><span class="sub">${o.na} من ${o.nt} استراتيجية متفقة · الأفضل: ${nm(o.b.r.g)} · ${o.b.tf} · ${o.sk?'✅ اجتازت اختبار الصدفة':'⏳ لم تُفحص بعد'}</span><span class="sub">سعر ${fm(o.px)} · وقف ${fm(o.sl)} · هدف ${fm(o.tp)}</span><span class="sub">اختبار مغلق ${o.b.r.h.toFixed(1)}% · ${o.b.r.nt} صفقة · ربح ${(o.b.r.w/o.b.r.nt*100).toFixed(0)}% · أقصى تراجع ${o.b.r.dd.toFixed(0)}%</span></div>`).join('')||'<div class="sub">الفريق يجمع الخبرة... أول الفرص تظهر بعد دقيقة تقريباً</div>'}
-if(TAB=='a')$('a').innerHTML='<div class="agents">'+AG.map(a=>{const x=MEM.xp[a.id]||0,l=Math.sqrt(x/15);return`<div class="ag"><b>${a.ic} ${a.nm}<span class="dot ${Date.now()-(ST[a.id]||0)<3000?'w':''}"></span></b><span class="sub">${a.ds}</span><span class="sub">المستوى ${Math.floor(l)+1} · XP ${x}</span><div class="bar"><i style="width:${l%1*100}%"></i></div></div>`}).join('')+'</div>';
-if(TAB=='m'){const C=MEM.cal,hr=C[1]?`${(C[0]/C[1]*100).toFixed(0)}% (${C[0]}/${C[1]})`:'لا توقعات منتهية بعد',fam=Object.entries(MEM.fam).filter(x=>x[1][1]>20).sort((a,b)=>b[1][0]/(b[1][1]+4)-a[1][0]/(a[1][1]+4)).slice(0,6).map(([k,s])=>`<span class="sub">${GN[k.split('|')[0]]} · ${FN[k.split('|')[1]]}: ${(s[0]/(s[1]+4)*100).toFixed(0)}% نجاح في ${s[1]} محاولة</span>`).join(''),lv=Object.entries(MEM.live).map(([f,l])=>`<span class="sub">${FN[f]}: ${l[0]}/${l[1]} على السوق الحي</span>`).join('');
-$('m').innerHTML=`<div class="card"><b>نتيجة التوقعات على السوق الحي</b><span class="sub">${hr}</span>${lv}</div><div class="card"><b>وين يلقاو الوكلاء النجاح (يتعلموا منو)</b>${fam||'<span class="sub">قيد التعلم...</span>'}</div><div class="card"><span class="sub">الخبرة محفوظة في متصفحك وتكمل من وين وقفت.</span><button id="rs">🗑 مسح الخبرة</button></div>`;$('rs').onclick=()=>{if(confirm('تمسح كل الخبرة؟')){localStorage.removeItem('ftm1');location.reload()}}}}
-$('tabs').onclick=e=>{const t=e.target.dataset.t;if(!t)return;TAB=t;[...$('tabs').querySelectorAll('[data-t]')].forEach(b=>b.classList.toggle('on',b.dataset.t==t));['o','a','m'].forEach(i=>$(i).hidden=i!=t);render()};
-$('pz').onclick=()=>{RUN=!RUN;$('pz').textContent=RUN?'⏸':'▶'};$('gr').onchange=e=>{GF=e.target.value;render()};
-async function loop(){while(1){if(!RUN||!KS().length){await sleep(300);continue}const t=performance.now();while(performance.now()-t<14)step();await sleep(document.hidden?400:25)}}
-setInterval(()=>{if(KS().length){OP=aggregate();['ens','reg','rsk'].forEach(a=>xp(a));logPred(OP)}},5000);setInterval(()=>{xp('mem');save()},15000);setInterval(render,1500);setInterval(()=>{if(!SIM)refresh()},9e4);
-(async()=>{ws();await refresh();render();loop()})();
-</script></body></html>
+const PAIRS={EURUSD:[1.08,.0006,.00001],GBPUSD:[1.27,.0007,.000013],USDJPY:[150,.0006,.000012],USDCHF:[.9,.0006,.000015],AUDUSD:[.66,.0007,.000015],USDCAD:[1.36,.0006,.000015],XAUUSD:[2300,.002,.00012],XAGUSD:[28,.003,.0003],WTI:[78,.004,.0004],BTCUSD:[65000,.006,.0004],ETHUSD:[3200,.007,.0006]};
+const C={RISK:.01,SL:1.5,TP:2.5,HOLD:60,MAXSP:.12,MAXOPEN:4,WARM:120,AGREE:4,MINSCORE:.10};
+const KEY="agents_memory_v1";
+
+function rngf(seed){let a=seed>>>0;const r=()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+r.gauss=()=>{let u=0;while(!u)u=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*r())};
+r.int=(a,b)=>a+Math.floor(r()*(b-a+1));r.pick=x=>x[Math.floor(r()*x.length)];return r}
+
+/* ---------- indicators ---------- */
+function ema(x,n){const a=2/(n+1),o=new Float64Array(x.length);o[0]=x[0];for(let i=1;i<x.length;i++)o[i]=a*x[i]+(1-a)*o[i-1];return o}
+function wilder(x,n){const o=new Float64Array(x.length);o[0]=x[0];for(let i=1;i<x.length;i++)o[i]=(o[i-1]*(n-1)+x[i])/n;return o}
+function build(o,h,l,c){const n=c.length,I={o,h,l,c,ema:{}};
+for(const k of[9,13,21,34,50])I.ema[k]=ema(c,k);
+const up=new Float64Array(n),dn=new Float64Array(n);
+for(let i=1;i<n;i++){const d=c[i]-c[i-1];if(d>0)up[i]=d;else dn[i]=-d}
+const au=wilder(up,14),ad=wilder(dn,14);I.rsi=new Float64Array(n);
+for(let i=0;i<n;i++)I.rsi[i]=100-100/(1+au[i]/(ad[i]+1e-12));
+const tr=new Float64Array(n),pdm=new Float64Array(n),mdm=new Float64Array(n);tr[0]=h[0]-l[0];
+for(let i=1;i<n;i++){tr[i]=Math.max(h[i]-l[i],Math.abs(h[i]-c[i-1]),Math.abs(l[i]-c[i-1]));
+const u=h[i]-h[i-1],d=l[i-1]-l[i];if(u>d&&u>0)pdm[i]=u;if(d>u&&d>0)mdm[i]=d}
+I.atr=wilder(tr,14);const pa=wilder(pdm,14),ma=wilder(mdm,14),dx=new Float64Array(n);
+for(let i=0;i<n;i++){const a=I.atr[i]+1e-12,p=100*pa[i]/a,m=100*ma[i]/a;dx[i]=100*Math.abs(p-m)/(p+m+1e-12)}
+I.adx=wilder(dx,14);const e12=ema(c,12),e26=ema(c,26);I.macd=e12.map((v,i)=>v-e26[i]);I.sig=ema(I.macd,9);
+I.bbm=new Float64Array(n);I.bbs=new Float64Array(n);I.bbw=new Float64Array(n);
+for(let i=0;i<n;i++){const s=Math.max(0,i-19);let m=0;for(let j=s;j<=i;j++)m+=c[j];m/=(i-s+1);let v=0;for(let j=s;j<=i;j++)v+=(c[j]-m)**2;
+I.bbm[i]=m;I.bbs[i]=Math.sqrt(v/(i-s+1));I.bbw[i]=I.bbs[i]/(m+1e-12)}
+for(const k of[20,55]){I["hh"+k]=new Float64Array(n);I["ll"+k]=new Float64Array(n);
+for(let i=0;i<n;i++){if(!i){I["hh"+k][i]=h[0];I["ll"+k][i]=l[0];continue}
+let H=-Infinity,L=Infinity;for(let j=Math.max(0,i-k);j<i;j++){if(h[j]>H)H=h[j];if(l[j]<L)L=l[j]}I["hh"+k][i]=H;I["ll"+k][i]=L}}
+I.roc={};for(const k of[5,10,20]){const r=new Float64Array(n);for(let i=k;i<n;i++)r[i]=c[i]/c[i-k]-1;I.roc[k]=r}
+return I}
+function pctile(arr,p){const s=Array.from(arr).sort((a,b)=>a-b),x=(p/100)*(s.length-1),lo=Math.floor(x),hi=Math.ceil(x);return s[lo]+(s[hi]-s[lo])*(x-lo)}
+
+/* ---------- signals ---------- */
+const FAM={
+trend:(I,i,p)=>I.adx[i]<p.adx?[0,0]:[I.ema[p.f][i]>I.ema[p.s][i]?1:-1,Math.min(1,I.adx[i]/40)],
+mom:(I,i,p)=>{const r=I.roc[p.n][i]/(I.atr[i]/I.c[i]+1e-12);return Math.abs(r)<p.th?[0,0]:[r>0?1:-1,Math.min(1,Math.abs(r)/5)]},
+brk:(I,i,p)=>I.c[i]>I["hh"+p.n][i]?[1,.7]:I.c[i]<I["ll"+p.n][i]?[-1,.7]:[0,0],
+mr:(I,i,p)=>{if(I.adx[i]>p.adx)return[0,0];const r=I.rsi[i];if(r<p.lo)return[1,Math.min(1,(50-r)/30)];if(r>100-p.lo)return[-1,Math.min(1,(r-50)/30)];return[0,0]},
+bb:(I,i,p)=>{if(I.adx[i]>25)return[0,0];const c=I.c[i],m=I.bbm[i],s=I.bbs[i];return c<m-p.k*s?[1,.7]:c>m+p.k*s?[-1,.7]:[0,0]},
+macd:(I,i,p)=>{if(I.adx[i]<p.adx)return[0,0];const m=I.macd[i],s=I.sig[i];return m>s&&m>0?[1,.6]:m<s&&m<0?[-1,.6]:[0,0]},
+pull:(I,i,p)=>{if(I.adx[i]<20)return[0,0];const a=I.ema[21][i],b=I.ema[50][i],r=I.rsi[i];return a>b&&r<p.rsi?[1,.7]:a<b&&r>100-p.rsi?[-1,.7]:[0,0]},
+sq:(I,i,p)=>{if(i<100)return[0,0];if(I.bbw[i-1]>pctile(I.bbw.subarray(i-100,i),p.pct))return[0,0];const c=I.c[i];return c>I.hh20[i]?[1,.8]:c<I.ll20[i]?[-1,.8]:[0,0]}};
+const SPACE={trend:{f:[9,13],s:[21,34,50],adx:[15,20,25]},mom:{n:[5,10,20],th:[1.5,2.5,3.5]},brk:{n:[20,55]},mr:{lo:[25,30,35],adx:[20,25]},bb:{k:[1.8,2,2.4]},macd:{adx:[15,20,25]},pull:{rsi:[40,45,50]},sq:{pct:[15,25,35]}};
+const FAMAR={trend:"اتجاه",mom:"زخم",brk:"اختراق",mr:"ارتداد",bb:"بولينجر",macd:"MACD",pull:"تصحيح",sq:"انضغاط"};
+
+/* ---------- agents ---------- */
+class Agent{constructor(name,fam,params,stats){this.name=name;this.fam=fam;this.params=params;this.stats=stats||{}}
+trust(r){const [w,l]=this.stats[r]||[0,0];return(w+1)/(w+l+2)}
+totals(){let w=0,l=0;for(const v of Object.values(this.stats)){w+=v[0];l+=v[1]}return[w,l]}
+overall(){const[w,l]=this.totals();return(w+1)/(w+l+2)}
+vote(I,i){return FAM[this.fam](I,i,this.params)}
+dump(){return{name:this.name,fam:this.fam,params:this.params,stats:this.stats}}}
+function newAgents(rng){const out=[];for(const fam in SPACE)for(const k of[1,2]){const p={};for(const key in SPACE[fam])p[key]=rng.pick(SPACE[fam][key]);out.push(new Agent(fam+"-"+k,fam,p))}return out}
+function peerLearn(agents,rng,wisdom){
+for(const fam in SPACE){const g=agents.filter(a=>a.fam===fam).sort((a,b)=>b.overall()-a.overall()),best=g[0],worst=g[g.length-1];
+if(Math.min(best.totals().reduce((a,b)=>a+b),worst.totals().reduce((a,b)=>a+b))>=12&&best.overall()-worst.overall()>.05){
+worst.params={...best.params};const key=rng.pick(Object.keys(SPACE[fam]));worst.params[key]=rng.pick(SPACE[fam][key]);
+for(const r in worst.stats)worst.stats[r]=[worst.stats[r][0]>>1,worst.stats[r][1]>>1];
+wisdom.push(worst.name+" نسخ إعدادات "+best.name+" وعدّل '"+key+"'")}}
+for(const a of agents){const t=a.trust("trend"),r=a.trust("range");
+if(a.totals().reduce((x,y)=>x+y)>=20&&Math.abs(t-r)>.12)wisdom.push(a.name+" أفضل في سوق "+(t>r?"الاتجاه":"العرضي")+" ("+Math.max(t,r).toFixed(2)+" مقابل "+Math.min(t,r).toFixed(2)+")")}
+wisdom.splice(0,Math.max(0,wisdom.length-60))}
+
+/* ---------- data ---------- */
+function synth(price,vol,n,rng){const c=[price];let drift=0,left=0;
+for(let i=0;i<n;i++){if(left<=0){drift=rng.pick([-1,0,0,1])*vol*.12;left=rng.int(120,320)}left--;c.push(c[c.length-1]*(1+drift+rng.gauss()*vol))}
+const O=new Float64Array(n),H=new Float64Array(n),L=new Float64Array(n),Cl=new Float64Array(n);
+for(let i=0;i<n;i++){O[i]=c[i];Cl[i]=c[i+1];H[i]=Math.max(O[i],Cl[i])*(1+Math.abs(rng.gauss()*vol*.5));L[i]=Math.min(O[i],Cl[i])*(1-Math.abs(rng.gauss()*vol*.5))}
+return[O,H,L,Cl]}
+function parseCSV(t){const ls=t.trim().split(/\r?\n/);if(ls.length<200)return null;
+const hd=ls[0].split(/[,;\t]/).map(s=>s.trim().toLowerCase()),ix=["open","high","low","close"].map(k=>hd.indexOf(k));if(ix.includes(-1))return null;
+const cols=ix.map(()=>[]);for(let r=1;r<ls.length;r++){const p=ls[r].split(/[,;\t]/);const v=ix.map(k=>parseFloat(p[k]));if(v.some(isNaN))continue;v.forEach((x,j)=>cols[j].push(x))}
+return build(...cols.map(a=>Float64Array.from(a)))}
+
+/* ---------- memory ---------- */
+function loadMem(fresh){const d={runs:0,agents:null,pair_stats:{},banned:[],lessons:[],wisdom:[]};
+if(fresh)return d;try{const s=localStorage.getItem(KEY);if(s)return Object.assign(d,JSON.parse(s))}catch(e){}return d}
+function saveMem(m){try{localStorage.setItem(KEY,JSON.stringify(m))}catch(e){}}
+
+/* ---------- engine ---------- */
+function run(opts){
+const rng=rngf(opts.seed||1),mem=loadMem(opts.fresh);
+const agents=mem.agents?mem.agents.map(d=>new Agent(d.name,d.fam,d.params,d.stats)):newAgents(rng);
+const data={},spread={};let synthetic=true;
+if(opts.csv&&Object.keys(opts.csv).length){synthetic=false;for(const p in opts.csv){data[p]=opts.csv[p];spread[p]=PAIRS[p]?PAIRS[p][2]:.00005}}
+else for(const p in PAIRS){data[p]=build(...synth(PAIRS[p][0],PAIRS[p][1],opts.bars||2500,rng));spread[p]=PAIRS[p][2]}
+const N=Math.min(...Object.values(data).map(I=>I.c.length));
+let equity=10000,peak=equity,maxdd=0,dayEq=equity,pending=[];const open={},closed=[],byPair={},curve=[equity];
+const ps=mem.pair_stats,banned=new Set(mem.banned);
+for(let i=C.WARM;i<N-2;i++){
+const due=pending.filter(x=>x.j<=i).sort((a,b)=>a.j-b.j);pending=pending.filter(x=>x.j>i);
+for(const{t}of due){equity+=t.pnl;peak=Math.max(peak,equity);maxdd=Math.max(maxdd,(peak-equity)/peak);curve.push(equity);delete open[t.pair];closed.push(t);
+const win=t.pnl>0;
+for(const[a,d]of t.votes){const ok=win===(d===t.dir);const s=a.stats[t.regime]||(a.stats[t.regime]=[0,0]);s[ok?0:1]++}
+const key=t.pair+"|"+t.regime,p=ps[key]||(ps[key]=[0,0]);p[win?0:1]++;(byPair[t.pair]||(byPair[t.pair]=[])).push(t.pnl);
+if(!win)mem.lessons.push("خسارة "+t.pair+" "+t.regime+" قوة="+t.score.toFixed(2));
+const n=p[0]+p[1];if(n>=12&&p[0]/n<.35)banned.add(key);else if(banned.has(key)&&n>=20&&p[0]/n>.45)banned.delete(key);
+if(closed.length%30===0)peerLearn(agents,rng,mem.wisdom)}
+if(i%24===0)dayEq=equity;
+if(equity<dayEq*.97||Object.keys(open).length>=C.MAXOPEN)continue;
+const top3=new Set([...agents].sort((a,b)=>b.overall()-a.overall()).slice(0,3).map(a=>a.name));const cands=[];
+for(const p in data){if(open[p])continue;const I=data[p],atr=I.atr[i];
+if(spread[p]*I.c[i]/atr>C.MAXSP)continue;
+const regime=I.adx[i]>25?"trend":"range";if(banned.has(p+"|"+regime))continue;
+let num=0,den=0;const votes=[],ag={1:0,"-1":0};
+for(const a of agents){const[d,cf]=a.vote(I,i),w=a.trust(regime)*(top3.has(a.name)?1.3:1);den+=w;if(d){num+=d*cf*w;votes.push([a,d]);ag[d]++}}
+const score=num/den,d=score>0?1:-1;if(ag[d]<C.AGREE||Math.abs(score)<C.MINSCORE)continue;
+cands.push({rank:Math.abs(score)*(1-spread[p]*I.c[i]/atr)*(1+I.adx[i]/100),p,d,score,regime,votes})}
+cands.sort((a,b)=>b.rank-a.rank);
+for(const cd of cands.slice(0,Math.min(2,C.MAXOPEN-Object.keys(open).length))){
+const{p,d,score,regime,votes}=cd,I=data[p],atr=I.atr[i],sp=spread[p]*I.o[i+1],entry=I.o[i+1]+d*sp/2,
+sl=entry-d*C.SL*atr,tp=entry+d*C.TP*atr;let j=Math.min(i+C.HOLD,N-1),ex=I.c[j];
+for(let k=i+1;k<Math.min(i+1+C.HOLD,N);k++){
+if(d>0?I.l[k]<=sl:I.h[k]>=sl){ex=sl;j=k;break}
+if(d>0?I.h[k]>=tp:I.l[k]<=tp){ex=tp;j=k;break}}
+ex-=d*sp/2;const units=equity*C.RISK/(C.SL*atr);
+open[p]=1;pending.push({j,t:{pair:p,dir:d,pnl:units*(ex-entry)*d,regime,score:Math.abs(score),votes}})}}
+const wins=closed.filter(t=>t.pnl>0).map(t=>t.pnl),loss=closed.filter(t=>t.pnl<=0).map(t=>-t.pnl),sum=a=>a.reduce((x,y)=>x+y,0);
+mem.runs++;mem.agents=agents.map(a=>a.dump());mem.banned=[...banned].sort();mem.lessons=mem.lessons.slice(-100);saveMem(mem);
+return{trades:closed.length,winrate:closed.length?100*wins.length/closed.length:0,pf:sum(wins)/(sum(loss)+1e-9),net:100*(equity/10000-1),maxdd:100*maxdd,
+byPair:Object.entries(byPair).map(([p,v])=>[p,v.length,sum(v)]).sort((a,b)=>b[2]-a[2]),
+agents:agents.map(a=>({name:a.name,fam:a.fam,all:a.overall(),tr:a.trust("trend"),rg:a.trust("range"),n:a.totals().reduce((x,y)=>x+y)})).sort((a,b)=>b.all-a.all),
+banned:[...banned].sort(),wisdom:mem.wisdom.slice(-8),curve,runs:mem.runs,synthetic}}
+
+/* ---------- UI ---------- */
+if(typeof document!=="undefined"){
+const $=id=>document.getElementById(id);let userData={};
+$("csv").onchange=async e=>{userData={};for(const f of e.target.files){const d=parseCSV(await f.text());if(d)userData[f.name.replace(/\.csv$/i,"").toUpperCase()]=d}
+$("csvinfo").textContent=Object.keys(userData).length?"تم تحميل: "+Object.keys(userData).join("، "):"لا توجد ملفات صالحة (تحتاج 200 سطر على الأقل وأعمدة open,high,low,close)"};
+$("go").onclick=()=>{const b=$("go");b.disabled=true;b.textContent="جارٍ التشغيل...";
+setTimeout(()=>{try{render(run({bars:Math.min(8000,Math.max(400,+$("bars").value||2500)),seed:+$("seed").value||1,fresh:$("fresh").checked,csv:userData}))}
+catch(e){$("out").innerHTML='<div class="card warn">خطأ: '+e.message+"</div>"}b.disabled=false;b.textContent="تشغيل المحاكاة"},40)};
+$("reset").onclick=()=>{try{localStorage.removeItem(KEY)}catch(e){}$("out").innerHTML='<div class="card">تم مسح الذاكرة.</div>'};
+function curveSvg(c){const W=600,H=150,mn=Math.min(...c),mx=Math.max(...c),sx=W/Math.max(1,c.length-1),sy=H/(mx-mn||1);
+const pts=c.map((v,i)=>(i*sx).toFixed(1)+","+(H-(v-mn)*sy).toFixed(1)).join(" ");
+return'<svg viewBox="0 0 '+W+" "+H+'" preserveAspectRatio="none"><polyline fill="none" stroke="var(--ac)" stroke-width="2" vector-effect="non-scaling-stroke" points="'+pts+'"/></svg>'}
+function render(r){const cl=v=>v>=0?"pos":"neg";
+$("out").innerHTML=
+(r.synthetic?'<div class="card warn">البيانات الحالية اصطناعية، فالأرباح هنا للتجربة فقط.</div>':"")+
+'<div class="card"><h2>النتائج (التشغيل رقم '+r.runs+')</h2><div class="g">'+
+'<div class="k"><b>'+r.trades+'</b><span>عدد الصفقات</span></div>'+
+'<div class="k"><b>'+r.winrate.toFixed(1)+'%</b><span>نسبة النجاح</span></div>'+
+'<div class="k"><b>'+r.pf.toFixed(2)+'</b><span>عامل الربح</span></div>'+
+'<div class="k"><b class="'+cl(r.net)+'">'+(r.net>=0?"+":"")+r.net.toFixed(1)+'%</b><span>صافي الربح</span></div>'+
+'<div class="k"><b class="neg">'+r.maxdd.toFixed(1)+'%</b><span>أقصى تراجع</span></div></div></div>'+
+'<div class="card"><h2>منحنى الرصيد</h2>'+curveSvg(r.curve)+"</div>"+
+'<div class="card"><h2>الأزواج</h2><div class="sc"><table><tr><th>الزوج</th><th>الصفقات</th><th>الربح $</th></tr>'+
+r.byPair.map(x=>"<tr><td>"+x[0]+"</td><td>"+x[1]+'</td><td class="'+cl(x[2])+'">'+x[2].toFixed(0)+"</td></tr>").join("")+"</table></div>"+
+'<p class="mu">الأزواج المحظورة حالياً (زوج|نوع السوق): '+(r.banned.length?r.banned.join("، "):"لا يوجد")+"</p></div>"+
+'<div class="card"><h2>الوكلاء وثقتهم</h2><div class="sc"><table><tr><th>الوكيل</th><th>النوع</th><th>الثقة</th><th></th><th>اتجاه</th><th>عرضي</th><th>قراراته</th></tr>'+
+r.agents.map(a=>"<tr><td>"+a.name+"</td><td>"+FAMAR[a.fam]+"</td><td>"+a.all.toFixed(2)+'</td><td><div class="tb"><i style="width:'+Math.round(a.all*100)+'%"></i></div></td><td>'+a.tr.toFixed(2)+"</td><td>"+a.rg.toFixed(2)+"</td><td>"+a.n+"</td></tr>").join("")+"</table></div></div>"+
+'<div class="card"><h2>الحكمة المكتسبة</h2>'+(r.wisdom.length?"<ul>"+r.wisdom.map(w=>"<li>"+w+"</li>").join("")+"</ul>":'<span class="mu">تظهر بعد تراكم صفقات كافية (شغّل أكثر من مرة)</span>')+"</div>"}
+}
+</script>
+</body>
+</html>
